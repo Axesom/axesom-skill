@@ -1,0 +1,713 @@
+// ============================================
+// AXES - State
+// ============================================
+let currentModeStr = 'beginner';
+let unlockedIndices = { back: 0, beginner: 0, medium: 0, advanced: 0 };
+let unlockedIndex = 0;
+let streak = 0;
+let totalXP = 0;
+let correctAnswers = 0;
+let totalAnswers = 0;
+let userName = "Student";
+let isLight = false;
+let colorTheme = "green";
+let customColor = "#58cc02";
+let maxHearts = 5;
+let hearts = 5;
+let profilePic = "";
+let isNavCollapsed = false;
+
+// Lesson State
+let currentModuleIndex = -1;
+let currentStepIndex = 0;
+let quizAnswered = false;
+let selectedOption = null;
+
+// Exam timer
+let examTimer = null;
+let examTimeLeft = 0;
+
+// DOM
+const stepContent = document.getElementById('step-content');
+const progressBar = document.getElementById('lesson-progress');
+const actionBtn = document.getElementById('action-btn');
+const feedbackMsg = document.getElementById('feedback-msg');
+const feedbackIcon = document.getElementById('feedback-icon');
+const feedbackText = document.getElementById('feedback-text');
+const lessonFooter = document.getElementById('lesson-footer');
+
+// ============================================
+// INIT
+// ============================================
+function init() {
+  const saved = localStorage.getItem('axes_state');
+  if (saved) {
+    const p = JSON.parse(saved);
+    unlockedIndices = p.unlockedIndices || { back: 0, beginner: p.unlockedIndex || 0, advanced: 0 };
+    currentModeStr = p.currentModeStr || 'beginner';
+    unlockedIndex = unlockedIndices[currentModeStr] || 0;
+    streak = p.streak || 0;
+    totalXP = p.totalXP || 0;
+    correctAnswers = p.correctAnswers || 0;
+    totalAnswers = p.totalAnswers || 0;
+    userName = p.userName || "Student";
+    isLight = !!p.isLight;
+    colorTheme = p.colorTheme || "green";
+    customColor = p.customColor || "#58cc02";
+    maxHearts = p.maxHearts || 5;
+    hearts = p.hearts !== undefined ? p.hearts : maxHearts;
+    profilePic = p.profilePic || "";
+    isNavCollapsed = !!p.isNavCollapsed;
+  }
+  
+  // Set inputs to saved state
+  document.getElementById('input-name').value = userName;
+  document.getElementById('input-pic').value = profilePic;
+  document.getElementById('input-max-hearts').value = maxHearts;
+  
+  if (isNavCollapsed) document.getElementById('main-nav').classList.add('collapsed');
+
+  applyTheme();
+  updateAllStats();
+  
+  const targetNav = document.querySelector(`.course-nav[onclick*="${currentModeStr}"]`);
+  switchCourseMode(currentModeStr, targetNav);
+  
+  lucide.createIcons();
+}
+
+function saveState() {
+  unlockedIndices[currentModeStr] = unlockedIndex;
+  localStorage.setItem('axes_state', JSON.stringify({
+    unlockedIndices, currentModeStr, unlockedIndex, streak, totalXP, correctAnswers, totalAnswers,
+    userName, isLight, colorTheme, customColor, hearts, maxHearts,
+    profilePic, isNavCollapsed
+  }));
+  updateAllStats();
+}
+
+// ============================================
+// NAV
+// ============================================
+function toggleNav() {
+  isNavCollapsed = !isNavCollapsed;
+  const nav = document.getElementById('main-nav');
+  if (isNavCollapsed) {
+    nav.classList.add('collapsed');
+  } else {
+    nav.classList.remove('collapsed');
+  }
+  saveState();
+}
+
+// ============================================
+// THEMES
+// ============================================
+function applyTheme() {
+  document.body.className = '';
+  if (colorTheme !== 'green' && colorTheme !== 'custom') {
+    document.body.classList.add('theme-' + colorTheme);
+  }
+  if (colorTheme === 'custom') {
+    applyCustomColor(customColor);
+  }
+  if (isLight) document.body.classList.add('light');
+
+  document.getElementById('toggle-light').checked = isLight;
+
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.querySelector('.theme-btn.' + colorTheme);
+  if (activeBtn) activeBtn.classList.add('active');
+  document.getElementById('custom-color').value = customColor;
+}
+
+function setTheme(theme) {
+  colorTheme = theme;
+  applyTheme();
+  saveState();
+}
+
+function setCustomTheme(color) {
+  colorTheme = 'custom';
+  customColor = color;
+  applyCustomColor(color);
+  document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('active'));
+  saveState();
+}
+
+function applyCustomColor(color) {
+  const r = parseInt(color.slice(1,3), 16);
+  const g = parseInt(color.slice(3,5), 16);
+  const b = parseInt(color.slice(5,7), 16);
+  const border = '#' + [r,g,b].map(c => Math.max(0, c - 30).toString(16).padStart(2,'0')).join('');
+
+  document.documentElement.style.setProperty('--primary', color);
+  document.documentElement.style.setProperty('--primary-hover', color);
+  document.documentElement.style.setProperty('--primary-border', border);
+}
+
+function toggleLightMode() {
+  isLight = document.getElementById('toggle-light').checked;
+  applyTheme();
+  saveState();
+}
+
+function saveSettings() {
+  const n = document.getElementById('input-name').value;
+  if (n.trim()) userName = n.trim();
+  
+  profilePic = document.getElementById('input-pic').value.trim();
+  
+  const mH = parseInt(document.getElementById('input-max-hearts').value);
+  if (!isNaN(mH) && mH > 0) {
+    maxHearts = mH;
+    if (hearts > maxHearts) hearts = maxHearts;
+  }
+
+  saveState();
+}
+
+function resetProgress() {
+  if (confirm("Reset all progress?")) {
+    localStorage.removeItem('axes_state');
+    location.reload();
+  }
+}
+
+// ============================================
+// STATS & PROFILE
+// ============================================
+function updateAllStats() {
+  document.getElementById('streak-counter').innerText = streak;
+  document.getElementById('xp-counter').innerText = totalXP;
+  
+  document.getElementById('stat-streak').innerText = streak;
+  document.getElementById('stat-xp').innerText = totalXP;
+  document.getElementById('stat-modules').innerText = unlockedIndex;
+
+  let acc = totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : 0;
+  document.getElementById('stat-accuracy').innerText = acc + "%";
+
+  // Share Card
+  document.getElementById('share-streak').innerText = streak;
+  document.getElementById('share-xp').innerText = totalXP;
+  document.getElementById('share-accuracy').innerText = acc + "%";
+
+  renderHealthBar('health-bar');
+  updateProfileDisplays();
+  
+  if (document.getElementById('view-learn').classList.contains('active')) {
+    renderRightQuests();
+  }
+}
+
+function updateProfileDisplays() {
+  const char = userName.charAt(0).toUpperCase();
+  const els = [
+    document.getElementById('profile-avatar'),
+    document.getElementById('nav-profile-pic'),
+    document.getElementById('top-profile-pic'),
+    document.getElementById('share-avatar')
+  ];
+  
+  els.forEach(el => {
+    if (!el) return;
+    if (profilePic) {
+      el.style.backgroundImage = `url('${profilePic}')`;
+      el.innerText = '';
+    } else {
+      el.style.backgroundImage = 'none';
+      el.innerText = char;
+    }
+  });
+
+  const nameEls = [
+    document.getElementById('profile-name'),
+    document.getElementById('nav-profile-name'),
+    document.getElementById('share-name')
+  ];
+  nameEls.forEach(el => {
+    if (el) el.innerText = userName;
+  });
+}
+
+function handleProfileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    profilePic = e.target.result;
+    saveState();
+    updateProfileDisplays();
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderHealthBar(id) {
+  const container = document.getElementById(id);
+  if (!container) return;
+  const isLost = hearts <= 0;
+  container.innerHTML = `<i data-lucide="heart" class="heart-icon ${isLost ? 'lost' : ''}"></i> <span>x ${hearts}</span>`;
+  lucide.createIcons();
+}
+
+// ============================================
+// VIEW SWITCHING & MODES
+// ============================================
+function switchMainView(viewId, el) {
+  document.querySelectorAll('.main-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.app-nav').forEach(n => n.classList.remove('active'));
+  document.getElementById('view-' + viewId).classList.add('active');
+  if (el) {
+    document.querySelectorAll('.course-nav').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+  }
+  
+  if (viewId === 'learn') renderRightQuests();
+}
+
+function switchCourseMode(mode, el) {
+  // Save progress of current mode before switching
+  unlockedIndices[currentModeStr] = unlockedIndex;
+  
+  currentModeStr = mode;
+  unlockedIndex = unlockedIndices[currentModeStr] || 0;
+  
+  // Activate course nav item
+  document.querySelectorAll('.course-nav').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.app-nav').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+
+  // Ensure we are on the learn view
+  document.querySelectorAll('.main-view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-learn').classList.add('active');
+
+  // Update top bar title
+  const titles = {
+    'back': 'Probability L2 - Back Knowledge',
+    'beginner': 'Probability L2 - Beginner',
+    'medium': 'Probability L2 - Medium',
+    'advanced': 'Probability L2 - Advanced'
+  };
+  const icons = {
+    'back': 'book-key',
+    'beginner': 'graduation-cap',
+    'medium': 'book-open',
+    'advanced': 'microscope'
+  };
+  const title = titles[mode] || 'Probability L2';
+  const icon = icons[mode] || 'book-open';
+  
+  const badge = document.querySelector('.section-badge');
+  badge.innerHTML = `<i data-lucide="${icon}" style="width:20px;height:20px;"></i> <span id="top-bar-title">${title}</span>`;
+  
+  window.courseData = window.allCourseData[mode] || window.allCourseData.beginner;
+  
+  // Re-render map and quests
+  renderMap();
+  saveState();
+}
+
+// ============================================
+// CALENDAR
+// ============================================
+function generateCalendar() {
+  const output = document.getElementById('calendar-output');
+  const modeColors = { 'Back Knowledge': 'var(--primary)', 'Beginner': 'var(--secondary)', 'Medium': '#ff9800', 'Advanced': '#e91e63' };
+  
+  // Check if schedule is pre-generated in conf
+  const confSchedule = window.COURSE_SCHEDULE || [];
+  
+  if (confSchedule.length > 0) {
+    renderScheduleTable(confSchedule, modeColors, output);
+    return;
+  }
+  
+  // Fallback: dynamic generation
+  const targetDate = document.getElementById('calendar-target-date').value;
+  const hoursPerDay = parseInt(document.getElementById('calendar-hours').value) || 2;
+  
+  if (!targetDate) {
+    output.innerHTML = '<div class="settings-card" style="color:var(--danger);">Please select a target date, or ask the agent to generate a schedule in course.conf.js.</div>';
+    return;
+  }
+  
+  const today = new Date();
+  const target = new Date(targetDate);
+  const totalDays = Math.max(1, Math.ceil((target - today) / 86400000));
+  
+  const allModes = ['back', 'beginner', 'medium', 'advanced'];
+  const modeLabels = { back: 'Back Knowledge', beginner: 'Beginner', medium: 'Medium', advanced: 'Advanced' };
+  const allModules = [];
+  allModes.forEach(m => {
+    (window.allCourseData[m] || []).forEach(mod => {
+      allModules.push({ course: modeLabels[m], module: mod.title });
+    });
+  });
+  
+  if (allModules.length === 0) { output.innerHTML = '<div class="settings-card">No course data.</div>'; return; }
+  
+  const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const generated = [];
+  let ptr = 0;
+  for (let d = 0; d < totalDays; d++) {
+    const date = new Date(today.getTime() + d * 86400000);
+    const dayStr = dayNames[date.getDay()] + ' ' + date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' });
+    if (date.getDay() === 0) {
+      generated.push({ day: dayStr, course: '', module: '', hours: 0, rest: true });
+    } else {
+      const m = allModules[ptr % allModules.length];
+      generated.push({ day: dayStr, course: m.course, module: m.module, hours: hoursPerDay, rest: false });
+      ptr++;
+    }
+  }
+  renderScheduleTable(generated, modeColors, output);
+}
+
+function renderScheduleTable(schedule, modeColors, output) {
+  const studyDays = schedule.filter(s => !s.rest);
+  const totalHours = studyDays.reduce((sum, s) => sum + (s.hours || 0), 0);
+  const courses = [...new Set(studyDays.map(s => s.course))];
+  
+  // Summary
+  let html = `<div class="settings-card" style="margin-bottom:1.5rem;">
+    <div style="display:flex;gap:2rem;flex-wrap:wrap;">
+      <div><strong>${schedule.length}</strong> total days</div>
+      <div><strong>${studyDays.length}</strong> study days</div>
+      <div><strong>${totalHours}h</strong> total study time</div>
+    </div>
+    <div style="margin-top:1rem; display:flex; gap:1rem; flex-wrap:wrap;">
+      ${courses.map(c => `<span style="display:inline-flex;align-items:center;gap:0.3rem;font-size:0.85rem;font-weight:700;"><span style="width:12px;height:12px;border-radius:50%;background:${modeColors[c] || 'var(--primary)'};display:inline-block;"></span> ${c}</span>`).join('')}
+    </div>
+  </div>`;
+  
+  // Group into weeks of 7
+  let weekNum = 1;
+  for (let i = 0; i < schedule.length; i += 7) {
+    const week = schedule.slice(i, i + 7);
+    let rows = week.map(s => {
+      if (s.rest) {
+        return `<tr style="opacity:0.5;"><td style="font-weight:800;">${s.day}</td><td colspan="3" style="text-align:center;font-style:italic;">Rest Day - Review Notes</td></tr>`;
+      }
+      const color = modeColors[s.course] || 'var(--primary)';
+      return `<tr>
+        <td style="font-weight:800;">${s.day}</td>
+        <td><span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color};margin-right:6px;"></span>${s.course}</td>
+        <td style="font-weight:700;">${s.module}</td>
+        <td>${s.hours}h</td>
+      </tr>`;
+    }).join('');
+    
+    html += `<div class="calendar-week">
+      <h4>Week ${weekNum}</h4>
+      <table class="calendar-table">
+        <thead><tr><th>Day</th><th>Course</th><th>Module</th><th>Time</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+    weekNum++;
+  }
+  
+  output.innerHTML = html;
+  lucide.createIcons();
+}
+
+// ============================================
+// MAP & RIGHT PANEL
+// ============================================
+function renderMap() {
+  const canvas = document.getElementById('map-canvas');
+  if (!canvas) return;
+  canvas.innerHTML = '';
+
+  courseData.forEach((mod, idx) => {
+    const isCompleted = idx < unlockedIndex;
+    const isUnlocked = idx === unlockedIndex;
+    const isLocked = idx > unlockedIndex;
+    const isExam = mod.steps.some(s => s.type === 'exam');
+
+    if (idx > 0) {
+      const conn = document.createElement('div');
+      conn.className = `path-connector ${idx <= unlockedIndex ? 'filled' : ''}`;
+      canvas.appendChild(conn);
+    }
+
+    const node = document.createElement('div');
+    node.className = `path-node ${isCompleted ? 'completed' : ''} ${isUnlocked ? 'unlocked' : ''} ${isLocked ? 'locked' : ''} ${isExam ? 'exam-node' : ''}`;
+
+    const offset = (idx % 2 === 0) ? -80 : 80;
+    node.style.setProperty('--offset', offset + 'px');
+    node.style.transform = `translateX(${offset}px)`;
+
+    let icon = isCompleted ? 'check' : (isLocked ? 'lock' : mod.icon);
+    node.innerHTML = `<i data-lucide="${icon}"></i><div class="node-title">${mod.title}</div>`;
+
+    if (isUnlocked) node.innerHTML += `<div class="node-label">START</div>`;
+
+    node.onclick = () => { if (!isLocked) startLesson(idx); };
+    canvas.appendChild(node);
+  });
+
+  lucide.createIcons();
+  renderRightQuests();
+}
+
+function renderRightQuests() {
+  const container = document.getElementById('right-quests');
+  if (!container) return;
+
+  const acc = totalAnswers > 0 ? Math.round((correctAnswers / totalAnswers) * 100) : 0;
+  const xpPct = Math.min(100, Math.round((totalXP / 50) * 100));
+  const modPct = Math.min(100, Math.round((unlockedIndex / 3) * 100));
+  const coursePct = Math.round((unlockedIndex / courseData.length) * 100);
+  const streakPct = Math.min(100, (streak / 3) * 100);
+
+  const quests = [
+    { icon: 'zap', color: 'var(--secondary)', name: 'Earn 50 XP', pct: xpPct, text: `${Math.min(totalXP,50)}/50` },
+    { icon: 'target', color: 'var(--primary)', name: '90% accuracy', pct: Math.min(100, Math.round(acc / 90 * 100)), text: `${acc}%` },
+    { icon: 'trophy', color: 'var(--gold)', name: '3 modules', pct: modPct, text: `${Math.min(unlockedIndex,3)}/3` },
+    { icon: 'flame', color: '#ff9600', name: '3 day streak', pct: streakPct, text: `${Math.min(streak,3)}/3` },
+    { icon: 'book-open', color: 'var(--primary)', name: 'Course', pct: coursePct, text: `${unlockedIndex}/${courseData.length}` },
+  ];
+
+  container.innerHTML = `<div class="rq-title">Daily Quests</div>` +
+    quests.map(q => `
+      <div class="rq-item">
+        <div class="rq-icon"><i data-lucide="${q.icon}" style="width:20px;height:20px;color:${q.color};"></i></div>
+        <div class="rq-info">
+          <div class="rq-name">${q.name}</div>
+          <div class="rq-bar"><div class="rq-bar-fill" style="width:${q.pct}%"></div></div>
+          <div class="rq-pct">${q.text}</div>
+        </div>
+      </div>
+    `).join('');
+
+  lucide.createIcons();
+}
+
+// ============================================
+// SHARE VIEW
+// ============================================
+function setShareStyle(style) {
+  const card = document.getElementById('share-card');
+  // Keep the current theme color class and append the new style class
+  card.className = `share-card ${colorTheme} ${style}`;
+  
+  // update button styling
+  const btns = document.getElementById('share-style-btns').querySelectorAll('.btn');
+  btns.forEach(b => b.classList.remove('active'));
+  if (window.event && window.event.currentTarget) {
+    window.event.currentTarget.classList.add('active');
+  }
+}
+
+function scrollStyleRow(amount) {
+  const container = document.getElementById('share-style-btns');
+  if (container) {
+    container.scrollBy({ left: amount, behavior: 'smooth' });
+  }
+}
+
+function downloadShareCard() {
+  const card = document.getElementById('share-card');
+  html2canvas(card, { backgroundColor: null, scale: 2 }).then(canvas => {
+    const link = document.createElement('a');
+    link.download = 'Axes_Progress.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+}
+
+// ============================================
+// LESSON ENGINE
+// ============================================
+function startLesson(modIdx) {
+  if (hearts <= 0) { document.getElementById('game-over').style.display = 'flex'; return; }
+  currentModuleIndex = modIdx;
+  currentStepIndex = 0;
+  document.getElementById('view-lesson').style.display = 'flex';
+  renderHealthBar('lesson-health');
+  renderStep();
+}
+
+function closeLesson() {
+  if (examTimer) { clearInterval(examTimer); examTimer = null; }
+  document.getElementById('timer-container').style.display = 'none';
+  document.getElementById('view-lesson').style.display = 'none';
+  renderMap();
+}
+
+function closeGameOver() {
+  hearts = maxHearts;
+  saveState();
+  document.getElementById('game-over').style.display = 'none';
+  renderHealthBar('health-bar');
+  renderHealthBar('lesson-health');
+}
+
+function renderStep() {
+  const mod = courseData[currentModuleIndex];
+
+  if (currentStepIndex >= mod.steps.length) {
+    if (currentModuleIndex === unlockedIndex) { unlockedIndex++; streak++; }
+    totalXP += 10;
+    if (examTimer) { clearInterval(examTimer); examTimer = null; }
+    document.getElementById('timer-container').style.display = 'none';
+    saveState();
+    closeLesson();
+    return;
+  }
+
+  const step = mod.steps[currentStepIndex];
+  const pct = Math.round((currentStepIndex / mod.steps.length) * 100);
+  progressBar.style.width = `${pct}%`;
+
+  lessonFooter.style.backgroundColor = '';
+  lessonFooter.style.borderTopColor = '';
+  feedbackMsg.style.display = 'none';
+  actionBtn.className = 'btn';
+  actionBtn.innerText = 'CONTINUE';
+  actionBtn.style.backgroundColor = '';
+  actionBtn.style.borderBottomColor = '';
+  actionBtn.style.color = '';
+
+  stepContent.innerHTML = '';
+  const wrapper = document.createElement('div');
+  wrapper.style.animation = 'slideIn 0.3s forwards';
+
+  const iconHtml = `<div style="text-align:center; margin-bottom: 1.5rem;"><div style="display:inline-flex;align-items:center;justify-content:center;width:80px;height:80px;border-radius:50%;background:color-mix(in srgb, var(--primary) 15%, transparent);color:var(--primary);"><i data-lucide="${mod.icon}" style="width:40px;height:40px;"></i></div></div>`;
+
+  if (step.type === 'info') {
+    wrapper.innerHTML = `${iconHtml}<div class="step-title" style="text-align:center">${step.title}</div><div class="step-text">${step.content}</div>`;
+    quizAnswered = true;
+    document.getElementById('timer-container').style.display = 'none';
+  } else if (step.type === 'quiz') {
+    quizAnswered = false;
+    selectedOption = null;
+    actionBtn.classList.add('disabled');
+    actionBtn.innerText = 'CHECK';
+    let optsHtml = '';
+    step.options.forEach((opt, i) => {
+      optsHtml += `<div class="quiz-option" onclick="selectOption(${i})">${opt}</div>`;
+    });
+    wrapper.innerHTML = `${iconHtml}<div class="step-title" style="text-align:center">${step.question}</div><div class="quiz-options">${optsHtml}</div>`;
+    document.getElementById('timer-container').style.display = 'none';
+  } else if (step.type === 'exam') {
+    quizAnswered = false;
+    selectedOption = null;
+    actionBtn.classList.add('disabled');
+    actionBtn.innerText = 'CHECK';
+
+    let optsHtml = '';
+    step.options.forEach((opt, i) => {
+      optsHtml += `<div class="quiz-option" onclick="selectOption(${i})">${opt}</div>`;
+    });
+    wrapper.innerHTML = `${iconHtml}<div class="step-title" style="text-align:center"><i data-lucide="clock" style="width:24px;height:24px;vertical-align:middle;margin-right:8px;color:var(--danger);"></i>${step.question}</div><div class="quiz-options">${optsHtml}</div>`;
+
+    examTimeLeft = step.timeLimit || 30;
+    document.getElementById('timer-container').style.display = 'block';
+    document.getElementById('timer-text').innerText = examTimeLeft;
+    document.getElementById('timer-fill').style.width = '100%';
+
+    if (examTimer) clearInterval(examTimer);
+    examTimer = setInterval(() => {
+      examTimeLeft--;
+      document.getElementById('timer-text').innerText = examTimeLeft;
+      document.getElementById('timer-fill').style.width = `${(examTimeLeft / (step.timeLimit || 30)) * 100}%`;
+      if (examTimeLeft <= 0) {
+        clearInterval(examTimer);
+        examTimer = null;
+        loseHeart();
+        quizAnswered = true;
+        const opts = document.querySelectorAll('.quiz-option');
+        opts.forEach(o => o.style.pointerEvents = 'none');
+        opts[step.answer].classList.add('correct');
+        lessonFooter.style.backgroundColor = isLight ? '#ffdfe0' : 'rgba(255,75,75,0.1)';
+        feedbackIcon.innerHTML = `<i data-lucide="clock" style="color:var(--danger)"></i>`;
+        feedbackText.innerText = "Time's up!";
+        feedbackText.style.color = 'var(--danger)';
+        actionBtn.style.backgroundColor = 'var(--danger)';
+        actionBtn.style.borderBottomColor = 'var(--danger-border)';
+        actionBtn.innerText = 'GOT IT';
+        actionBtn.classList.remove('disabled');
+        feedbackMsg.style.display = 'flex';
+      }
+    }, 1000);
+  }
+
+  stepContent.appendChild(wrapper);
+  lucide.createIcons();
+  if (window.MathJax) MathJax.typesetPromise();
+}
+
+function selectOption(idx) {
+  if (quizAnswered) return;
+  selectedOption = idx;
+  document.querySelectorAll('.quiz-option').forEach((o, i) => o.classList.toggle('selected', i === idx));
+  actionBtn.classList.remove('disabled');
+}
+
+function loseHeart() {
+  hearts = Math.max(0, hearts - 1);
+  renderHealthBar('lesson-health');
+  renderHealthBar('health-bar');
+  saveState();
+  if (hearts <= 0) {
+    setTimeout(() => {
+      closeLesson();
+      document.getElementById('game-over').style.display = 'flex';
+    }, 800);
+  }
+}
+
+function handleAction() {
+  const mod = courseData[currentModuleIndex];
+  const step = mod.steps[currentStepIndex];
+
+  if (step.type === 'info') {
+    currentStepIndex++;
+    totalXP += 2;
+    saveState();
+    renderStep();
+  } else if (step.type === 'quiz' || step.type === 'exam') {
+    if (!quizAnswered) {
+      if (selectedOption === null) return;
+      quizAnswered = true;
+      totalAnswers++;
+      if (examTimer) { clearInterval(examTimer); examTimer = null; }
+
+      const opts = document.querySelectorAll('.quiz-option');
+      opts.forEach(o => o.style.pointerEvents = 'none');
+
+      if (selectedOption === step.answer) {
+        correctAnswers++;
+        totalXP += step.type === 'exam' ? 10 : 5;
+        opts[selectedOption].classList.add('correct');
+        lessonFooter.style.backgroundColor = isLight ? '#d7ffb8' : 'rgba(88,204,2,0.1)';
+        feedbackIcon.innerHTML = `<i data-lucide="check-circle" style="color:var(--primary)"></i>`;
+        feedbackText.innerText = "Excellent!";
+        feedbackText.style.color = 'var(--primary)';
+        actionBtn.innerText = 'CONTINUE';
+      } else {
+        opts[selectedOption].classList.add('incorrect');
+        opts[step.answer].classList.add('correct');
+        lessonFooter.style.backgroundColor = isLight ? '#ffdfe0' : 'rgba(255,75,75,0.1)';
+        feedbackIcon.innerHTML = `<i data-lucide="x-circle" style="color:var(--danger)"></i>`;
+        feedbackText.innerText = "Incorrect.";
+        feedbackText.style.color = 'var(--danger)';
+        actionBtn.style.backgroundColor = 'var(--danger)';
+        actionBtn.style.borderBottomColor = 'var(--danger-border)';
+        actionBtn.innerText = 'GOT IT';
+        loseHeart();
+      }
+      feedbackMsg.style.display = 'flex';
+      saveState();
+    } else {
+      document.getElementById('timer-container').style.display = 'none';
+      currentStepIndex++;
+      renderStep();
+    }
+  }
+}
+
+init();

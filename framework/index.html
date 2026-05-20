@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axes - Probability Mastery</title>
+  <link rel="stylesheet" href="styles/main.css">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+  <script>window.MathJax = { tex: { inlineMath: [['$','$'],['\\(','\\)']] }, chtml: { scale: 1.05 } };</script>
+</head>
+<body>
+
+  <div id="app-wrapper">
+    <!-- LEFT NAV -->
+    <nav class="main-nav" id="main-nav">
+      <div class="nav-brand">
+        <i data-lucide="zap" style="width:26px;height:26px;"></i>
+        <h2>Axes</h2>
+      </div>
+      <div class="nav-links">
+        <div class="nav-section-title" style="font-size:0.75rem; font-weight:900; color:var(--muted-foreground); text-transform:uppercase; margin:0.5rem 0 0.2rem 1rem; letter-spacing:1px;">Learn</div>
+        <div class="nav-item app-nav" onclick="switchMainView('courses', this)"><i data-lucide="library"></i> <span class="nav-label">Courses</span></div>
+        <div class="nav-item course-nav active" onclick="switchCourseMode('back', this)"><i data-lucide="book-key"></i> <span class="nav-label">Back Knowledge</span></div>
+        <div class="nav-item course-nav" onclick="switchCourseMode('beginner', this)"><i data-lucide="graduation-cap"></i> <span class="nav-label">Beginner</span></div>
+        <div class="nav-item course-nav" onclick="switchCourseMode('medium', this)"><i data-lucide="book-open"></i> <span class="nav-label">Medium</span></div>
+        <div class="nav-item course-nav" onclick="switchCourseMode('advanced', this)"><i data-lucide="microscope"></i> <span class="nav-label">Advanced</span></div>
+        
+        <div class="nav-section-title" style="font-size:0.75rem; font-weight:900; color:var(--muted-foreground); text-transform:uppercase; margin:1.5rem 0 0.2rem 1rem; letter-spacing:1px;">App</div>
+        <div class="nav-item app-nav" onclick="switchMainView('calendar', this)"><i data-lucide="calendar-days"></i> <span class="nav-label">Calendar</span></div>
+        <div class="nav-item app-nav" onclick="switchMainView('profile', this)"><i data-lucide="user"></i> <span class="nav-label">Profile</span></div>
+        <div class="nav-item app-nav" onclick="switchMainView('share', this)"><i data-lucide="share-2"></i> <span class="nav-label">Share</span></div>
+        <div class="nav-item app-nav" onclick="switchMainView('settings', this)"><i data-lucide="settings"></i> <span class="nav-label">Settings</span></div>
+      </div>
+      <div class="nav-spacer"></div>
+      
+      <!-- Nav bottom profile & minimize -->
+      <div class="nav-profile">
+        <div class="nav-profile-pic" id="nav-profile-pic">S</div>
+        <div class="nav-profile-info">
+          <div class="nav-profile-name" id="nav-profile-name">Student</div>
+        </div>
+      </div>
+      <button class="nav-minimize" onclick="toggleNav()">
+        <i data-lucide="chevron-left" id="nav-minimize-icon"></i> <span class="nav-label">Collapse</span>
+      </button>
+    </nav>
+
+    <main class="content-wrapper">
+      <!-- COURSES VIEW -->
+      <div id="view-courses" class="main-view">
+        <div class="page-scroll"><div class="page-container">
+          <h1 class="page-title">Available Courses</h1>
+          <div class="courses-grid" id="courses-grid">
+            <div class="course-card" onclick="switchCourseMode('back', document.querySelector('.course-nav'))">
+              <div class="course-card-icon" style="background:color-mix(in srgb, var(--primary) 15%, transparent); color:var(--primary);"><i data-lucide="book-key"></i></div>
+              <h3>Back Knowledge</h3>
+              <p>Detailed and extensive course on the mathematical prerequisites and basics you need before diving into the module.</p>
+              <div class="course-card-meta"><i data-lucide="layers" style="width:16px;height:16px;"></i> <span id="back-count">2</span> modules</div>
+            </div>
+            <div class="course-card" onclick="switchCourseMode('beginner', document.querySelectorAll('.course-nav')[1])">
+              <div class="course-card-icon" style="background:color-mix(in srgb, var(--secondary) 15%, transparent); color:var(--secondary);"><i data-lucide="graduation-cap"></i></div>
+              <h3>Beginner</h3>
+              <p>A friendly introduction to all chapters of the module. Covers the main ideas and intuition without heavy math.</p>
+              <div class="course-card-meta"><i data-lucide="layers" style="width:16px;height:16px;"></i> <span id="beginner-count">4</span> modules</div>
+            </div>
+            <div class="course-card" onclick="switchCourseMode('medium', document.querySelectorAll('.course-nav')[2])">
+              <div class="course-card-icon" style="background:color-mix(in srgb, #ff9800 15%, transparent); color:#ff9800;"><i data-lucide="book-open"></i></div>
+              <h3>Medium</h3>
+              <p>Dive a little deeper into the module with more mathematical rigor and detailed explanations of key theorems.</p>
+              <div class="course-card-meta"><i data-lucide="layers" style="width:16px;height:16px;"></i> <span id="medium-count">4</span> modules</div>
+            </div>
+            <div class="course-card" onclick="switchCourseMode('advanced', document.querySelectorAll('.course-nav')[3])">
+              <div class="course-card-icon" style="background:color-mix(in srgb, #e91e63 15%, transparent); color:#e91e63;"><i data-lucide="microscope"></i></div>
+              <h3>Advanced</h3>
+              <p>The chapters on steroids. Full proofs, edge cases, advanced exercises and deep mathematical analysis.</p>
+              <div class="course-card-meta"><i data-lucide="layers" style="width:16px;height:16px;"></i> <span id="advanced-count">6</span> modules</div>
+            </div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- LEARN VIEW -->
+      <div id="view-learn" class="main-view active">
+        <!-- Center map -->
+        <div class="map-center">
+          <div class="map-top-bar" style="position:relative;">
+            <div style="width:40px;"></div>
+            <div class="section-badge" style="position:absolute; left:50%; transform:translateX(-50%); font-size:1.1rem; font-weight:900; border:none; background:transparent;"><i data-lucide="book-open" style="width:20px;height:20px;display:none;"></i> <span id="top-bar-title">Probability L2 - Back Knowledge</span></div>
+            <div class="top-stats">
+              <div class="stat-pill"><i data-lucide="flame" style="color:#ff9600;"></i> <span id="streak-counter">0</span></div>
+              <div class="stat-pill"><i data-lucide="zap" style="color:var(--secondary);"></i> <span id="xp-counter">0</span></div>
+              <div class="health-bar" id="health-bar"></div>
+              <div class="top-profile-pic" id="top-profile-pic">S</div>
+            </div>
+          </div>
+          <div class="map-scroll-area">
+            <div class="map-canvas" id="map-canvas"></div>
+          </div>
+        </div>
+
+        <!-- Right panel -->
+        <aside class="right-panel" id="right-panel">
+          <div class="motivation-box">
+            <div class="motivation-icon"><i data-lucide="bird"></i></div>
+            <div class="motivation-bubble">
+              <div class="motivation-title">Keep it up!</div>
+              <div class="motivation-text">You are doing great. Consistency is the key to mastery!</div>
+            </div>
+          </div>
+          <div class="right-quests" id="right-quests">
+            <!-- Quests injected by JS -->
+          </div>
+        </aside>
+      </div>
+
+      <!-- CALENDAR VIEW -->
+      <div id="view-calendar" class="main-view">
+        <div class="page-scroll"><div class="page-container">
+          <h1 class="page-title">Revision Calendar</h1>
+          <div class="settings-card">
+            <h3 class="section-title" style="margin-top:0;">Plan Your Revision</h3>
+            <div class="setting-item">
+              <label>Target Date</label>
+              <input type="date" id="calendar-target-date" class="input-field">
+            </div>
+            <div class="setting-item">
+              <label>Study Hours Per Day</label>
+              <input type="number" id="calendar-hours" class="input-field" min="1" max="12" value="2">
+            </div>
+            <button class="btn" onclick="generateCalendar()" style="margin-top:1rem;">Generate Program</button>
+          </div>
+          <div id="calendar-output" class="calendar-output"></div>
+        </div></div>
+      </div>
+
+      <!-- PROFILE VIEW -->
+      <div id="view-profile" class="main-view">
+        <div class="page-scroll"><div class="page-container">
+          <h1 class="page-title">Profile</h1>
+          <div class="profile-header">
+            <input type="file" id="profile-upload" accept="image/*" style="display:none" onchange="handleProfileUpload(event)">
+            <div class="avatar" id="profile-avatar" onclick="document.getElementById('profile-upload').click()">S</div>
+            <div class="profile-info"><h2 id="profile-name">Student</h2><p>Joined May 2026</p></div>
+          </div>
+          <h3 class="section-title">Statistics</h3>
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-icon"><i data-lucide="flame" style="color:#ff9600; width:24px; height:24px;"></i></div><div class="stat-details"><div class="stat-val" id="stat-streak">0</div><div class="stat-label">Day Streak</div></div></div>
+            <div class="stat-box"><div class="stat-icon"><i data-lucide="zap" style="color:var(--secondary); width:24px; height:24px;"></i></div><div class="stat-details"><div class="stat-val" id="stat-xp">0</div><div class="stat-label">Total XP</div></div></div>
+            <div class="stat-box"><div class="stat-icon"><i data-lucide="trophy" style="color:var(--primary); width:24px; height:24px;"></i></div><div class="stat-details"><div class="stat-val" id="stat-modules">0</div><div class="stat-label">Modules Beaten</div></div></div>
+            <div class="stat-box"><div class="stat-icon"><i data-lucide="target" style="color:var(--primary); width:24px; height:24px;"></i></div><div class="stat-details"><div class="stat-val" id="stat-accuracy">0%</div><div class="stat-label">Accuracy</div></div></div>
+          </div>
+        </div></div>
+      </div>
+
+      <!-- SHARE VIEW -->
+      <div id="view-share" class="main-view">
+        <div class="page-scroll"><div class="page-container">
+          <h1 class="page-title">Share Your Progress</h1>
+          
+          <div class="share-controls">
+            <label>Card Style:</label>
+            <div class="style-row-wrapper">
+              <button class="scroll-arrow prev" onclick="scrollStyleRow(-150)">
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <div class="theme-buttons" id="share-style-btns" style="gap:0.5rem;">
+                <button class="btn active" onclick="setShareStyle('style-classic')">Classic</button>
+                <button class="btn" style="background:var(--card);color:var(--foreground);border:2px solid var(--card-border);" onclick="setShareStyle('style-minimal')">Minimal</button>
+                <button class="btn" style="background:#000;color:#fff;border-radius:0;box-shadow:4px 4px 0 var(--primary);" onclick="setShareStyle('style-bold')">Bold</button>
+                <button class="btn" style="background:linear-gradient(45deg,#1cb0f6,#58cc02);color:#fff;" onclick="setShareStyle('style-glass')">Glass</button>
+                <button class="btn" style="background:#2b213a;color:#ff00ff;font-family:monospace;border:1px solid #00ffff;" onclick="setShareStyle('style-cyberpunk')">Cyberpunk</button>
+                <button class="btn" style="background:#e0e5ec;color:#a3b1c6;box-shadow:4px 4px 10px #b8c5d9,-4px -4px 10px #ffffff;border-radius:1rem;" onclick="setShareStyle('style-neumorphic')">Neumorphic</button>
+                <button class="btn" style="background:#111;color:#fff;" onclick="setShareStyle('style-dark')">Dark</button>
+                <button class="btn" style="background:transparent;color:var(--primary);border:2px dashed var(--primary);" onclick="setShareStyle('style-outline')">Outline</button>
+                <button class="btn" style="background:#fff;color:#000;border:2px solid #000;" onclick="setShareStyle('style-comic')">Comic</button>
+                <button class="btn" style="background:linear-gradient(to bottom, #555, #222);color:#fff;" onclick="setShareStyle('style-3d')">3D</button>
+                <button class="btn" style="background:linear-gradient(45deg, #ff9a9e, #fecfef);color:#333;" onclick="setShareStyle('style-gradient')">Gradient</button>
+                <button class="btn" style="background:#fdfd96;color:#77dd77;border:2px solid #ffb7b2;" onclick="setShareStyle('style-pastel')">Pastel</button>
+                <button class="btn" style="background:linear-gradient(135deg, rgba(255,0,150,0.5), rgba(0,204,255,0.5));color:#fff;" onclick="setShareStyle('style-holographic')">Holo</button>
+                <button class="btn" style="background:#000;color:#0f0;font-family:monospace;" onclick="setShareStyle('style-pixel')">Pixel</button>
+                <button class="btn" style="background:#333;color:#ccc;border:2px solid #000;" onclick="setShareStyle('style-grunge')">Grunge</button>
+                <button class="btn" style="background:#000;color:#fff;box-shadow:0 0 10px #fff;" onclick="setShareStyle('style-neon')">Neon</button>
+                <button class="btn" style="background:#fff;color:#111;border-left:4px solid var(--primary);" onclick="setShareStyle('style-typographic')">Typo</button>
+                <button class="btn" style="background:#fdfdfd;color:#444;border:2px solid #444;border-radius:15px 225px;" onclick="setShareStyle('style-sketch')">Sketch</button>
+                <button class="btn" style="background:transparent;color:#888;border:1px solid #888;" onclick="setShareStyle('style-wireframe')">Wireframe</button>
+                <button class="btn" style="background:linear-gradient(135deg,#4facfe,#00f2fe);color:#fff;" onclick="setShareStyle('style-liquid')">Liquid</button>
+              </div>
+              <button class="scroll-arrow next" onclick="scrollStyleRow(150)">
+                <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="share-card-wrapper" id="share-card-wrapper">
+            <div class="share-card style-classic green" id="share-card">
+              <div class="share-card-header">
+                <div class="share-avatar" id="share-avatar">S</div>
+                <div class="share-name" id="share-name">Student</div>
+              </div>
+              <div class="share-course">Probability L2</div>
+              <div class="share-stats">
+                <div class="share-stat"><i data-lucide="flame"></i> <span id="share-streak">0</span> Streak</div>
+                <div class="share-stat"><i data-lucide="zap"></i> <span id="share-xp">0</span> XP</div>
+                <div class="share-stat"><i data-lucide="target"></i> <span id="share-accuracy">0%</span> Acc</div>
+              </div>
+              <div class="share-footer">Axes Mastery App</div>
+            </div>
+          </div>
+
+          <button class="btn" onclick="downloadShareCard()" style="margin-top:2rem;">Download Image</button>
+        </div></div>
+      </div>
+
+      <!-- SETTINGS VIEW -->
+      <div id="view-settings" class="main-view">
+        <div class="page-scroll"><div class="page-container">
+          <h1 class="page-title">Settings</h1>
+          <div class="settings-card">
+            <h3 class="section-title" style="margin-top:0;">Account</h3>
+            <div class="setting-item">
+              <label>Name</label>
+              <input type="text" id="input-name" class="input-field" placeholder="Your name" onchange="saveSettings()">
+            </div>
+            <div class="setting-item">
+              <label>Profile Pic URL</label>
+              <input type="text" id="input-pic" class="input-field" placeholder="https://..." onchange="saveSettings()">
+            </div>
+          </div>
+          <div class="settings-card">
+            <h3 class="section-title" style="margin-top:0;">Game Settings</h3>
+            <div class="setting-item">
+              <label>Max Hearts</label>
+              <input type="number" id="input-max-hearts" class="input-field" min="1" max="20" value="5" onchange="saveSettings()">
+            </div>
+          </div>
+          <div class="settings-card">
+            <h3 class="section-title" style="margin-top:0;">Appearance</h3>
+            <div class="setting-item"><label>Light Mode</label><label class="switch"><input type="checkbox" id="toggle-light" onchange="toggleLightMode()"><span class="slider"></span></label></div>
+          </div>
+          <div class="settings-card">
+            <h3 class="section-title" style="margin-top:0;">Color Theme</h3>
+            <div class="theme-buttons">
+              <div class="theme-btn green active" onclick="setTheme('green')"></div>
+              <div class="theme-btn blue" onclick="setTheme('blue')"></div>
+              <div class="theme-btn pink" onclick="setTheme('pink')"></div>
+              <div class="theme-btn purple" onclick="setTheme('purple')"></div>
+              <div class="theme-btn orange" style="background:#ff9800" onclick="setTheme('orange')"></div>
+              <div class="theme-btn teal" style="background:#009688" onclick="setTheme('teal')"></div>
+              <div class="theme-btn yellow" style="background:#ffeb3b" onclick="setTheme('yellow')"></div>
+              <div class="theme-btn cyan" style="background:#00bcd4" onclick="setTheme('cyan')"></div>
+              <div class="theme-btn indigo" style="background:#3f51b5" onclick="setTheme('indigo')"></div>
+              <div class="theme-btn violet" style="background:#9c27b0" onclick="setTheme('violet')"></div>
+              <div class="theme-btn lime" style="background:#cddc39" onclick="setTheme('lime')"></div>
+              <div class="theme-btn amber" style="background:#ffc107" onclick="setTheme('amber')"></div>
+              <div class="theme-btn deeporange" style="background:#ff5722" onclick="setTheme('deeporange')"></div>
+              <div class="theme-btn brown" style="background:#795548" onclick="setTheme('brown')"></div>
+              <div class="theme-btn bluegrey" style="background:#607d8b" onclick="setTheme('bluegrey')"></div>
+              <div class="theme-btn emerald" style="background:#4caf50" onclick="setTheme('emerald')"></div>
+              <div class="theme-btn rose" style="background:#e91e63" onclick="setTheme('rose')"></div>
+              <div class="theme-btn fuchsia" style="background:#d500f9" onclick="setTheme('fuchsia')"></div>
+              <div class="theme-btn slate" style="background:#64748b" onclick="setTheme('slate')"></div>
+              <div class="theme-btn ruby" style="background:#f44336" onclick="setTheme('ruby')"></div>
+            </div>
+            <div class="custom-color-row">
+              <label style="font-weight:700;font-size:0.9rem;">Custom:</label>
+              <input type="color" id="custom-color" class="color-picker" value="#58cc02" onchange="setCustomTheme(this.value)">
+            </div>
+          </div>
+          <button class="btn btn-danger" onclick="resetProgress()" style="margin-top:1rem;">Reset Progress</button>
+        </div></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- LESSON OVERLAY -->
+  <div id="view-lesson" style="display:none;">
+    <header class="lesson-header">
+      <i data-lucide="x" class="close-btn" onclick="closeLesson()"></i>
+      <div class="progress-bar"><div class="progress-fill" id="lesson-progress"></div></div>
+      <div class="lesson-health" id="lesson-health"></div>
+    </header>
+    <div id="timer-container" style="display:none; max-width:600px; margin:0 auto; padding:0 2rem;">
+      <div class="timer-bar"><i data-lucide="clock"></i> <span id="timer-text">30</span>s <div class="timer-track"><div class="timer-fill" id="timer-fill" style="width:100%;"></div></div></div>
+    </div>
+    <main class="lesson-content"><div class="step-container" id="step-content"></div></main>
+    <footer class="lesson-footer" id="lesson-footer">
+      <div class="lesson-footer-inner">
+        <div id="feedback-msg" class="feedback-msg" style="display:none;"><div id="feedback-icon"></div><div id="feedback-text"></div></div>
+        <button class="btn" id="action-btn" onclick="handleAction()">Continue</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="game-over" class="game-over-overlay" style="display:none;">
+    <div class="game-over-emoji"><i data-lucide="skull" style="width:72px;height:72px;"></i></div>
+    <div class="game-over-title">No Hearts Left!</div>
+    <div class="game-over-sub">Practice more and try again.</div>
+    <button class="btn" onclick="closeGameOver()" style="margin-top:1rem;">Try Again</button>
+  </div>
+
+  <script src="course.conf.js"></script>
+  <script src="scripts/app.js"></script>
+</body>
+</html>
