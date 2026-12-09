@@ -865,9 +865,16 @@ function dueReviews() {
   return due;
 }
 
+// Next upcoming review among modules that still exist in this course
+// (progress saved for an older course.conf.js can hold ids that are gone)
 function nextReviewDate() {
-  const dates = Object.values(reviews).map(r => r.due).sort();
-  return dates[0] || null;
+  const today = todayKey();
+  const dates = [];
+  MODES.forEach(m => (window.allCourseData[m] || []).forEach(mod => {
+    const r = reviews[`${m}:${mod.id}`];
+    if (r && r.due > today) dates.push(r.due);
+  }));
+  return dates.sort()[0] || null;
 }
 
 function startReview() {
@@ -924,8 +931,10 @@ function finishLesson() {
     if (currentModuleIndex === unlockedIndex) unlockedIndex++;
     totalXP += 10;
     const key = `${currentModeStr}:${courseData[currentModuleIndex].id}`;
-    // First pass schedules the first review; later passes count as a review
-    const days = scheduleReview(key, true);
+    // First pass schedules the first review; a repeat counts as a review,
+    // passed when at least 80% of first tries were right (as in review sessions)
+    const r = lesson.results[key];
+    const days = scheduleReview(key, !r || r.right / (r.right + r.wrong) >= 0.8);
     message = `Lesson complete. Review in ${days} day${days > 1 ? 's' : ''}.`;
   } else {
     // A module passes its review when at least 80% of its first tries were right
